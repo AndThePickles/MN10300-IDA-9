@@ -1,0 +1,6 @@
+/bin/
+/build/
+/.vs/
+*.suo
+*.user
+*.VC.db
