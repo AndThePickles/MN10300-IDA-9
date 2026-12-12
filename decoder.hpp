@@ -10,7 +10,7 @@ namespace mn103
 enum class format_t : uint8_t
 {
   s0, s1, s2, s4, s6,
-  d0, d1, d2, d4, d5,
+  d0, d1, d2, d3, d4, d5,
 };
 
 enum operand_flag_t : uint16_t
@@ -68,6 +68,6 @@ extern const opcode_rule_t opcode_rules[];
 extern const size_t opcode_rule_count;
 
 const operand_desc_t &operand_desc(operand_code_t code);
-uint8_t instruction_size(uint8_t first_byte);
+uint8_t instruction_size(uint8_t first_byte, uint8_t second_byte = 0);
 bool decode(insn_t &insn);
 }

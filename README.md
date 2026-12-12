@@ -10,13 +10,13 @@ the ROM load address that is correct for the target device.
 
 ## Scope
 
-- 359 declarative encoding rules for the base MN10300 architecture
+- 362 declarative encoding rules (359 existing base rules and three AM33-2 absolute bit operations)
 - instruction lengths from 1 through 7 bytes
 - register, immediate, PC-relative, memory, indexed, displacement, and
   MOVM/CALL register-list operands
 - code/data cross-references and ordinary fall-through analysis
 - generic output syntax and optional I/O configuration file
-- no AM33/AM33-2 extension instructions
+- limited AM33-2 support: BSET/BCLR/BTST with absolute 16-bit addressing; other AM33/AM33-2 extension instructions are not implemented
 
 ## Requirements
 
@@ -105,7 +105,7 @@ The Windows DLLs still need to be built with VS2022 and runtime-tested inside
 your installed copy of IDA 9.0; Linux link validation cannot replace an actual
 Windows IDA loading test.
 
-Run the dependency-free source validation from the project root with:
+Run the standalone decoder regression harness from a VS2022 x64 Native Tools prompt (or a shell with a C++17 compiler on PATH). It compiles the actual decoder and opcode table against a test-only IDA type shim; it does not test IDA integration:
 
     python tests\validate_tables.py
 
