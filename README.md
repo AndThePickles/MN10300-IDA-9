@@ -40,39 +40,35 @@ Hex-Rays files.
 
 3. Start a new shell/Visual Studio instance so it sees the variable.
 4. Open `MN10300_IDA90.sln`.
-5. Select the required configuration and choose **Build > Build Solution**:
+5. Select `IDA64 Release | x64` (or `IDA64 Debug | x64`) and choose **Build > Build Solution**.
 
-   - `IDA32 Release | x64` produces `mn103.dll` for `ida.exe`.
-   - `IDA64 Release | x64` produces `mn10364.dll` for `ida64.exe`.
+IDA 9.0 uses a 64-bit database even for 32-bit target processors. The MN10300
+remains a 32-bit target; this module uses the `__EA64__` SDK ABI and links to
+`lib\x64_win_vc_64\ida.lib`. There is no IDA32 build configuration.
 
-`IDA32` and `IDA64` refer to IDA database address width. Both DLLs are x64
-Windows binaries, as required by the IDA SDK 9.0 build instructions. The
-MN10300 itself remains a 32-bit processor in either configuration.
+From a VS2022 x64 Native Tools prompt:
 
-Equivalent command from a VS 2022 x64 Native Tools prompt:
-
-    msbuild MN10300_IDA90.sln /m /p:Configuration="IDA32 Release" /p:Platform=x64 /p:IDA_SDK_ROOT=C:\path\to\idasdk90
-
-To build both release variants:
-
-    msbuild MN10300_IDA90.sln /m /p:Configuration="IDA32 Release" /p:Platform=x64 /p:IDA_SDK_ROOT=C:\path\to\idasdk90
-    msbuild MN10300_IDA90.sln /m /p:Configuration="IDA64 Release" /p:Platform=x64 /p:IDA_SDK_ROOT=C:\path\to\idasdk90
+    set "IDA_SDK_ROOT=C:\path\to\idasdk90"
+    python tests\validate_tables.py
+    msbuild MN10300_IDA90.sln /m /t:Rebuild /p:Configuration="IDA64 Release" /p:Platform=x64
 
 The build writes:
 
-    bin\procs\mn103.dll
     bin\procs\mn10364.dll
     bin\cfg\mn103.cfg
 
 ## Install
 
-Close IDA, then copy the required processor DLL and configuration file into the
-matching directories below your IDA installation. Installing both DLLs allows
-the processor to appear in both IDA address-width variants:
+Close IDA and back up the existing module and configuration before replacing
+them. Copy these files to the matching directories in the IDA installation:
 
-    <IDA>\procs\mn103.dll
     <IDA>\procs\mn10364.dll
     <IDA>\cfg\mn103.cfg
+
+The 64-bit output name is retained pending runtime validation. If your IDA
+installation uses unsuffixed processor module filenames, check its existing
+module naming convention before installing; do not install two copies of the
+same processor module.
 
 The configuration file intentionally contains no guessed peripheral addresses.
 Add device-specific ports only when the exact MCU memory map is known.
@@ -90,20 +86,16 @@ PC-relative targets, vectors, and references misleading.
 
 ## Validation status
 
-The sources have been compiled and linked directly against IDA SDK 9.0 for
-both supported database address widths:
+The decoder regression harness passed all 362 rule length-reachability checks
+and its operand, length and truncated-input tests under MSVC 14.44. An
+IDA64 Release build compiled and linked successfully against IDA SDK 9.0
+on Windows on 2026-12-12 (commit e9f66cd), with 181 warnings and no errors.
+The SDK supplied `x64_win_vc_64\ida.lib`, but no 32-bit IDA import library.
 
-- no `__EA64__`, linked to `x64_linux_gcc_32/libida.so`
-- `__EA64__`, linked to `x64_linux_gcc_64/libida64.so`
-
-Both builds export `LPH`. The supplied SDK reports `IDA_SDK_VERSION` 900 and
-`IDP_INTERFACE_VERSION` 900. The Visual Studio project follows the SDK's
-`install_visual.txt` layout, including the `x64_win_vc_32`/`x64_win_vc_64`
-import-library split and explicit `/EXPORT:LPH`.
-
-The Windows DLLs still need to be built with VS2022 and runtime-tested inside
-your installed copy of IDA 9.0; Linux link validation cannot replace an actual
-Windows IDA loading test.
+The subsequent build cleanup removes the obsolete IDA32 configurations,
+makes the missing-library diagnostic more specific, eliminates the duplicate
+explicit LPH export, and makes four bounded register-ID conversions explicit.
+Rebuild and runtime verification of this cleanup remain pending.
 
 Run the standalone decoder regression harness from a VS2022 x64 Native Tools prompt (or a shell with a C++17 compiler on PATH). It compiles the actual decoder and opcode table against a test-only IDA type shim; it does not test IDA integration:
 

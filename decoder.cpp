@@ -223,7 +223,7 @@ void make_simple_operand(op_t &op, const decoded_token_t &token, ea_t ea)
   if ( reg >= 0 )
   {
     op.type = o_reg;
-    op.reg = reg;
+    op.reg = uint16(reg);
     op.dtype = dt_dword;
   }
   else if ( (token.flags & OF_REGLIST) != 0 )
@@ -276,12 +276,12 @@ void make_memory_operand(
   else if ( reg_count == 1 && number == nullptr )
   {
     op.type = o_phrase;
-    op.phrase = regs[0];
+    op.phrase = uint16(regs[0]);
   }
   else if ( reg_count == 1 && number != nullptr )
   {
     op.type = o_displ;
-    op.reg = regs[0];
+    op.reg = uint16(regs[0]);
     if ( (number->flags & OF_SIGNED) != 0 )
       op.specflag1 |= MN103_NUMERIC_SIGNED;
     op.addr = (number->flags & OF_SIGNED) != 0
@@ -291,7 +291,7 @@ void make_memory_operand(
   else if ( reg_count == 2 )
   {
     op.type = o_phrase;
-    op.phrase = regs[1];
+    op.phrase = uint16(regs[1]);
     op.specflag1 = uint8(regs[0]);
     op.specflag2 = PHRASE_HAS_INDEX;
   }
