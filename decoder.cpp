@@ -111,8 +111,19 @@ void canonical_fields(
         *word = (uint32_t(bytes[0]) << 16) | (uint32_t(bytes[2]) << 8) | bytes[1];
       break;
     case format_t::d2:
+      // Indexed bit operations have two independent byte fields.
+      if ( rule.itype == I_bset || rule.itype == I_bclr || rule.itype == I_btst )
+        *word = (uint32_t(bytes[0]) << 24) | (uint32_t(bytes[1]) << 16)
+              | (uint32_t(bytes[2]) << 8) | bytes[3];
+      else
+        *word = (uint32_t(bytes[0]) << 24) | (uint32_t(bytes[1]) << 16)
+              | (uint32_t(bytes[3]) << 8) | bytes[2];
+      break;
+    case format_t::d3:
+      // Absolute 16-bit bit operations: little-endian address, then imm8.
       *word = (uint32_t(bytes[0]) << 24) | (uint32_t(bytes[1]) << 16)
             | (uint32_t(bytes[3]) << 8) | bytes[2];
+      *extension = bytes[4];
       break;
     case format_t::s4:
       if ( bytes[0] == 0xDC )
@@ -212,7 +223,7 @@ void make_simple_operand(op_t &op, const decoded_token_t &token, ea_t ea)
   if ( reg >= 0 )
   {
     op.type = o_reg;
-    op.reg = reg;
+    op.reg = uint16(reg);
     op.dtype = dt_dword;
   }
   else if ( (token.flags & OF_REGLIST) != 0 )
@@ -224,7 +235,7 @@ void make_simple_operand(op_t &op, const decoded_token_t &token, ea_t ea)
   else if ( (token.flags & OF_PCREL) != 0 )
   {
     op.type = o_near;
-    op.addr = ea + token.signed_value;
+    op.addr = uint32_t(uint32_t(ea) + uint32_t(token.signed_value));
     op.dtype = dt_code;
   }
   else
@@ -265,12 +276,12 @@ void make_memory_operand(
   else if ( reg_count == 1 && number == nullptr )
   {
     op.type = o_phrase;
-    op.phrase = regs[0];
+    op.phrase = uint16(regs[0]);
   }
   else if ( reg_count == 1 && number != nullptr )
   {
     op.type = o_displ;
-    op.reg = regs[0];
+    op.reg = uint16(regs[0]);
     if ( (number->flags & OF_SIGNED) != 0 )
       op.specflag1 |= MN103_NUMERIC_SIGNED;
     op.addr = (number->flags & OF_SIGNED) != 0
@@ -280,7 +291,7 @@ void make_memory_operand(
   else if ( reg_count == 2 )
   {
     op.type = o_phrase;
-    op.phrase = regs[1];
+    op.phrase = uint16(regs[1]);
     op.specflag1 = uint8(regs[0]);
     op.specflag2 = PHRASE_HAS_INDEX;
   }
@@ -335,7 +346,7 @@ const operand_desc_t &operand_desc(operand_code_t code)
   return operands[size_t(code)];
 }
 
-uint8_t instruction_size(uint8_t b)
+uint8_t instruction_size(uint8_t b, uint8_t second_byte)
 {
   const unsigned hi = b & 0xF0;
   const bool unequal_regs = ((b >> 2) & 3) != (b & 3);
@@ -369,18 +380,34 @@ uint8_t instruction_size(uint8_t b)
     return 5;
   if ( b == 0xFD || b == 0xFC )
     return 6;
-  return b == 0xFE ? 7 : 0;
+  if ( b == 0xDD )
+    return 7;
+  if ( b == 0xFE )
+    return (second_byte & 0xF8) == 0x80 ? 5 : 7;
+  return 0;
 }
 
 bool decode(insn_t &insn)
 {
   uint8_t bytes[7] = {};
+  if ( !is_loaded(insn.ea) )
+    return false;
   bytes[0] = get_byte(insn.ea);
-  uint8_t size = instruction_size(bytes[0]);
+  if ( bytes[0] == 0xFE )
+  {
+    if ( !is_loaded(insn.ea + 1) )
+      return false;
+    bytes[1] = get_byte(insn.ea + 1);
+  }
+  uint8_t size = instruction_size(bytes[0], bytes[1]);
   if ( size == 0 )
     return false;
   for ( uint8_t i = 1; i < size; ++i )
+  {
+    if ( !is_loaded(insn.ea + i) )
+      return false;
     bytes[i] = get_byte(insn.ea + i);
+  }
 
   uint32_t packed = 0;
   for ( uint8_t i = 0; i < std::min<uint8_t>(size, 4); ++i )

@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="IDA32 Debug|x64">
-      <Configuration>IDA32 Debug</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="IDA32 Release|x64">
-      <Configuration>IDA32 Release</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="IDA64 Debug|x64">
       <Configuration>IDA64 Debug</Configuration>
       <Platform>x64</Platform>
@@ -26,19 +18,6 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
-  <PropertyGroup Condition="'$(Configuration)'=='IDA32 Debug'" Label="Configuration">
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
-    <CharacterSet>NotSet</CharacterSet>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='IDA32 Release'" Label="Configuration">
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
-    <CharacterSet>NotSet</CharacterSet>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='IDA64 Debug'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
@@ -62,9 +41,7 @@
   <PropertyGroup>
     <IdaSdkSourceRoot Condition="Exists('$(IDA_SDK_ROOT)\include\ida.hpp')">$(IDA_SDK_ROOT)</IdaSdkSourceRoot>
     <IdaSdkSourceRoot Condition="'$(IdaSdkSourceRoot)'=='' and Exists('$(IDA_SDK_ROOT)\src\include\ida.hpp')">$(IDA_SDK_ROOT)\src</IdaSdkSourceRoot>
-    <IdaLibFlavor Condition="'$(Configuration)'=='IDA32 Debug' or '$(Configuration)'=='IDA32 Release'">x64_win_vc_32</IdaLibFlavor>
     <IdaLibFlavor Condition="'$(Configuration)'=='IDA64 Debug' or '$(Configuration)'=='IDA64 Release'">x64_win_vc_64</IdaLibFlavor>
-    <TargetName Condition="'$(Configuration)'=='IDA32 Debug' or '$(Configuration)'=='IDA32 Release'">mn103</TargetName>
     <TargetName Condition="'$(Configuration)'=='IDA64 Debug' or '$(Configuration)'=='IDA64 Release'">mn10364</TargetName>
     <TargetExt>.dll</TargetExt>
     <OutDir>$(SolutionDir)bin\procs\</OutDir>
@@ -84,7 +61,6 @@
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>$(IdaSdkSourceRoot)\lib\$(IdaLibFlavor);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>ida.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalOptions>/EXPORT:LPH %(AdditionalOptions)</AdditionalOptions>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PostBuildEvent>
@@ -92,13 +68,13 @@
 copy /Y "$(ProjectDir)mn103.cfg" "$(SolutionDir)bin\cfg\mn103.cfg"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)'=='IDA32 Debug' or '$(Configuration)'=='IDA64 Debug'">
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='IDA64 Debug'">
     <ClCompile>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <Optimization>Disabled</Optimization>
     </ClCompile>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)'=='IDA32 Release' or '$(Configuration)'=='IDA64 Release'">
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='IDA64 Release'">
     <ClCompile>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -138,7 +114,7 @@ copy /Y "$(ProjectDir)mn103.cfg" "$(SolutionDir)bin\cfg\mn103.cfg"</Command>
   <Target Name="CheckIdaSdk" BeforeTargets="PrepareForBuild">
     <Error Condition="'$(IDA_SDK_ROOT)'==''" Text="Set IDA_SDK_ROOT to the IDA SDK 9.0 directory." />
     <Error Condition="!Exists('$(IdaSdkSourceRoot)\include\ida.hpp')" Text="IDA SDK headers were not found below IDA_SDK_ROOT." />
-    <Error Condition="!Exists('$(IdaSdkSourceRoot)\lib\$(IdaLibFlavor)\ida.lib')" Text="The required IDA 9.0 import library was not found below IDA_SDK_ROOT." />
+    <Error Condition="!Exists('$(IdaSdkSourceRoot)\lib\$(IdaLibFlavor)\ida.lib')" Text="The required IDA 9.0 import library was not found: $(IdaSdkSourceRoot)\lib\$(IdaLibFlavor)\ida.lib" />
   </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
